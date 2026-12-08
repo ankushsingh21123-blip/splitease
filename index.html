@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SplitEase</title>
+<style>
+:root{--bg:#f7f7fb;--card:#fff;--ink:#1c1c28;--mut:#6b6b80;--acc:#5b4bdb}
+@media (prefers-color-scheme:dark){:root{--bg:#14141c;--card:#1e1e2a;--ink:#f0f0f8;--mut:#9a9ab0;--acc:#8a7dff}}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:var(--bg);color:var(--ink);display:grid;place-items:center;min-height:100vh;padding:1rem}
+main{width:min(440px,100%);background:var(--card);border-radius:16px;padding:1.5rem;box-shadow:0 4px 24px #0002}
+h1{margin:0 0 .25rem}p.sub{margin:0 0 1rem;color:var(--mut)}label{display:block;margin:.8rem 0 .25rem;font-size:.9rem;color:var(--mut)}
+input[type=text],input[type=number]{width:100%;padding:.65rem;border-radius:8px;border:1px solid #8884;background:transparent;color:inherit;font-size:1rem}
+.row{display:flex;gap:.5rem;flex-wrap:wrap}.chip{padding:.4rem .8rem;border-radius:99px;border:1px solid var(--acc);background:transparent;color:var(--acc);cursor:pointer}
+.chip[aria-pressed=true]{background:var(--acc);color:#fff}.stepper{display:flex;align-items:center;gap:.8rem}.stepper button{width:2.4rem;height:2.4rem;border-radius:50%;border:0;background:var(--acc);color:#fff;font-size:1.2rem;cursor:pointer}
+#out{margin-top:1.2rem;padding:1rem;border-radius:12px;background:#8881}#out ul{margin:.4rem 0 0;padding-left:1.1rem}.err{color:#d33;min-height:1.2em}
+</style></head><body><main>
+<h1>SplitEase</h1><p class="sub">Split a bill with tip. Demo project.</p>
+<label for="total">Bill total</label><input id="total" type="text" inputmode="decimal" placeholder="e.g. 1250.50" autocomplete="off">
+<label>Tip</label><div class="row" id="tips"></div>
+<label>People</label><div class="stepper"><button id="minus" aria-label="fewer people">-</button><strong id="ppl">2</strong><button id="plus" aria-label="more people">+</button></div>
+<label><input type="checkbox" id="round"> Round each share up</label>
+<p class="err" id="err" role="alert"></p>
+<div id="out" aria-live="polite"></div>
+</main>
+<script src="logic.js"></script>
+<script>
+let tip=10, people=2;
+const $=s=>document.querySelector(s);
+[0,5,10,15,20].forEach(p=>{const b=document.createElement('button');b.className='chip';b.textContent=p+'%';b.setAttribute('aria-pressed',p===tip);b.onclick=()=>{tip=p;[...$('#tips').children].forEach(c=>c.setAttribute('aria-pressed',c===b));render()};$('#tips').append(b)});
+$('#minus').onclick=()=>{people=Math.max(1,people-1);render()};$('#plus').onclick=()=>{people=Math.min(50,people+1);render()};
+$('#total').oninput=render;$('#round').onchange=render;
+function render(){
+ $('#ppl').textContent=people;
+ const raw=$('#total').value;
+ if(!raw.trim()){$('#err').textContent='';$('#out').textContent='';return}
+ const total=parseAmount(raw);
+ if(total===null){$('#err').textContent='Enter a valid amount.';$('#out').textContent='';return}
+ $('#err').textContent='';
+ const r=splitBill({total,tipPct:tip,people,roundUp:$('#round').checked});
+ $('#out').innerHTML='<div>Tip: <b>'+money(r.tip)+'</b> &middot; Total: <b>'+money(r.grand)+'</b></div><ul>'+r.shares.map((s,i)=>'<li>Person '+(i+1)+': <b>'+money(s)+'</b></li>').join('')+'</ul>';
+}
+render();
+</script></body></html>
